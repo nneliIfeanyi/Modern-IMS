@@ -206,9 +206,56 @@ body {
     box-shadow: 0 8px 20px rgba(18, 30, 59, 0.05);
 }
 
+.modal-dialog-scrollable .modal-content > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal-dialog-scrollable .modal-content > form > .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.modal-dialog-scrollable .modal-content > form > .modal-footer {
+    flex: 0 0 auto;
+}
+
+.order-status-panel {
+    position: fixed;
+    top: calc(var(--ims-header-height) + 1rem);
+    right: 1rem;
+    z-index: 1050;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: calc(100vh - var(--ims-header-height) - 2rem);
+    overflow-y: auto;
+}
+
+.order-status-panel[hidden],
+.order-status-toggle[hidden] {
+    display: none;
+}
+
+.order-status-toggle {
+    position: fixed;
+    right: 1rem;
+    bottom: 4.75rem;
+    z-index: 1050;
+}
+
 @media (max-width: 767.98px) {
     .app-main {
         padding: 1rem;
+    }
+
+    .order-status-panel {
+        top: calc(var(--ims-header-height) + 0.75rem);
+        right: 0.75rem;
+        width: calc(100vw - 1.5rem);
+        max-height: calc(100vh - var(--ims-header-height) - 1.5rem);
     }
 
     .app-header .search-wrap {

@@ -30,6 +30,9 @@ const els = {
     receive: document.getElementById('po-receive'),
     currentStatus: document.getElementById('po-current-status'),
     timeline: document.getElementById('po-timeline'),
+    statusPanel: document.getElementById('po-status-panel'),
+    statusToggle: document.getElementById('po-status-toggle'),
+    statusClose: document.getElementById('po-status-close'),
     receiveBody: document.getElementById('receive-items-body'),
     receiveForm: document.getElementById('receive-form'),
     toastEl: document.getElementById('po-toast'),
@@ -44,6 +47,12 @@ function showToast(message, tone = 'success') {
     els.toastBody.textContent = message;
     els.toastEl.className = `toast align-items-center text-bg-${tone} border-0`;
     toast.show();
+}
+
+function setStatusPanelVisibility(visible) {
+    els.statusPanel.hidden = !visible;
+    els.statusToggle.hidden = visible;
+    els.statusToggle.setAttribute('aria-expanded', String(visible));
 }
 
 function clearErrors() {
@@ -72,13 +81,42 @@ function formatNgn(value) {
     }).format(Number(value || 0));
 }
 
-function buildProductOptions(selectedId = '') {
-    const first = '<option value="">Select product</option>';
-    const options = state.products.map((product) => {
-        const selected = Number(selectedId) === Number(product.id) ? 'selected' : '';
-        return `<option value="${product.id}" ${selected}>${product.sku} - ${product.name}</option>`;
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    })[character]);
+}
+
+function productLabel(product) {
+    return `${product.sku} - ${product.name}`;
+}
+
+function productLabelForItem(item) {
+    const product = state.products.find((candidate) => Number(candidate.id) === Number(item.product_id));
+    return product ? productLabel(product) : `${item.sku || ''}${item.sku && item.product_name ? ' - ' : ''}${item.product_name || ''}`;
+}
+
+function buildProductOptions() {
+    return state.products.map((product) => (
+        `<option value="${escapeHtml(productLabel(product))}"></option>`
+    )).join('');
+}
+
+function updateItemTotals() {
+    let total = 0;
+    state.items.forEach((item, index) => {
+        const subtotal = Number(item.qty_ordered || 0) * Number(item.unit_cost || 0);
+        total += subtotal;
+        const subtotalCell = els.itemsBody.querySelector(`[data-item-subtotal="${index}"]`);
+        if (subtotalCell) {
+            subtotalCell.textContent = formatNgn(subtotal);
+        }
     });
-    return [first, ...options].join('');
+    els.totals.textContent = `Total: ${formatNgn(total)}`;
 }
 
 function renderItemsTable() {
@@ -101,14 +139,16 @@ function renderItemsTable() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
       <td>
-        <select class="form-select form-select-sm" data-item-field="product_id" data-item-index="${idx}">
-          ${buildProductOptions(item.product_id)}
-        </select>
+        <input class="form-select form-select-sm" type="text" list="po-products-${idx}"
+          data-item-field="product_search" data-item-index="${idx}"
+          value="${escapeHtml(productLabelForItem(item))}" placeholder="Search products"
+          autocomplete="off" aria-label="Search products">
+        <datalist id="po-products-${idx}">${buildProductOptions()}</datalist>
       </td>
       <td><input class="form-control form-control-sm" data-item-field="qty_ordered" data-item-index="${idx}" type="number" min="1" step="1" value="${qtyOrdered || ''}"></td>
       <td>${qtyReceived}</td>
       <td><input class="form-control form-control-sm" data-item-field="unit_cost" data-item-index="${idx}" type="number" min="0" step="0.01" value="${unitCost || ''}"></td>
-      <td>${formatNgn(subtotal)}</td>
+      <td data-item-subtotal="${idx}">${formatNgn(subtotal)}</td>
       <td class="text-end"><button class="btn btn-sm btn-outline-danger" data-remove-item="${idx}" type="button">Remove</button></td>
     `;
 
@@ -118,12 +158,32 @@ function renderItemsTable() {
     els.totals.textContent = `Total: ${formatNgn(total)}`;
 
     els.itemsBody.querySelectorAll('[data-item-field]').forEach((input) => {
+        if (input.getAttribute('data-item-field') === 'product_search') {
+            input.addEventListener('input', (event) => {
+                const index = Number(event.target.getAttribute('data-item-index'));
+                const selectedProduct = state.products.find((product) => productLabel(product) === event.target.value.trim());
+                const previousProductId = Number(state.items[index].product_id) || 0;
+
+                state.items[index].product_id = selectedProduct ? Number(selectedProduct.id) : '';
+                if (selectedProduct && previousProductId !== Number(selectedProduct.id)) {
+                    state.items[index].unit_cost = Number(selectedProduct.cost_price || 0);
+                    const costInput = els.itemsBody.querySelector(`[data-item-field="unit_cost"][data-item-index="${index}"]`);
+                    if (costInput) {
+                        costInput.value = String(state.items[index].unit_cost);
+                    }
+                }
+
+                updateItemTotals();
+            });
+            return;
+        }
+
         input.addEventListener('change', (event) => {
             const index = Number(event.target.getAttribute('data-item-index'));
             const field = event.target.getAttribute('data-item-field');
             let value = event.target.value;
 
-            if (field === 'product_id' || field === 'qty_ordered') {
+            if (field === 'qty_ordered') {
                 value = Number(value);
             }
             if (field === 'unit_cost') {
@@ -411,6 +471,12 @@ async function submitReceipt(event) {
 }
 
 function bindEvents() {
+    els.statusClose.addEventListener('click', () => {
+        setStatusPanelVisibility(false);
+        els.statusToggle.focus();
+    });
+    els.statusToggle.addEventListener('click', () => setStatusPanelVisibility(true));
+
     els.addItemBtn.addEventListener('click', () => {
         state.items.push({
             id: null,

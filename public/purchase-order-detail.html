@@ -36,7 +36,7 @@
             </div>
 
             <div class="row g-3">
-                <div class="col-12 col-xl-8">
+                <div class="col-12">
                     <div class="shell-card p-3 mb-3">
                         <h2 class="h6 mb-3">Order details</h2>
                         <div class="row g-3">
@@ -93,25 +93,30 @@
                         <div id="po-totals" class="text-end mt-3 fw-semibold">Total: NGN 0.00</div>
                     </div>
                 </div>
-
-                <div class="col-12 col-xl-4">
-                    <div class="shell-card p-3 mb-3">
-                        <h2 class="h6">Status timeline</h2>
-                        <ul id="po-timeline" class="mb-0 ps-3">
-                            <li>Draft created</li>
-                            <li>Sent to supplier</li>
-                            <li>Partially received</li>
-                            <li>Received</li>
-                        </ul>
-                    </div>
-                    <div class="shell-card p-3">
-                        <h2 class="h6">Current status</h2>
-                        <p id="po-current-status" class="mb-0 text-muted">draft</p>
-                    </div>
-                </div>
             </div>
         </main>
     </div>
+
+    <aside id="po-status-panel" class="order-status-panel shell-card p-3" aria-labelledby="po-status-title">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="po-status-title" class="h6 mb-0">Status timeline</h2>
+            <button id="po-status-close" class="btn-close" type="button" aria-label="Dismiss status timeline"></button>
+        </div>
+        <ul id="po-timeline" class="mb-3 ps-3">
+            <li>Draft created</li>
+            <li>Sent to supplier</li>
+            <li>Partially received</li>
+            <li>Received</li>
+        </ul>
+        <div class="border-top pt-3">
+            <h3 class="h6 text-muted">Current status</h3>
+            <p id="po-current-status" class="mb-0 text-muted">draft</p>
+        </div>
+    </aside>
+    <button id="po-status-toggle" class="btn btn-primary order-status-toggle" type="button"
+        aria-controls="po-status-panel" aria-expanded="true" hidden>
+        <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Status
+    </button>
 
     <div class="modal fade" id="receiveModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">

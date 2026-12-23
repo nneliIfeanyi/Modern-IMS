@@ -55,6 +55,9 @@ const els = {
     printReceipt: document.getElementById('so-print-receipt'),
     downloadReceipt: document.getElementById('so-download-receipt'),
     currentStatus: document.getElementById('so-current-status'),
+    statusPanel: document.getElementById('so-status-panel'),
+    statusToggle: document.getElementById('so-status-toggle'),
+    statusClose: document.getElementById('so-status-close'),
     fulfillBody: document.getElementById('fulfill-items-body'),
     fulfillForm: document.getElementById('fulfill-form'),
     toastEl: document.getElementById('so-toast'),
@@ -69,6 +72,12 @@ function showToast(message, tone = 'success') {
     els.toastBody.textContent = message;
     els.toastEl.className = `toast align-items-center text-bg-${tone} border-0`;
     toast.show();
+}
+
+function setStatusPanelVisibility(visible) {
+    els.statusPanel.hidden = !visible;
+    els.statusToggle.hidden = visible;
+    els.statusToggle.setAttribute('aria-expanded', String(visible));
 }
 
 function clearErrors() {
@@ -683,6 +692,12 @@ async function downloadReceiptPdf() {
 }
 
 function bindEvents() {
+    els.statusClose.addEventListener('click', () => {
+        setStatusPanelVisibility(false);
+        els.statusToggle.focus();
+    });
+    els.statusToggle.addEventListener('click', () => setStatusPanelVisibility(true));
+
     els.customerSelect.addEventListener('change', syncCustomerFields);
     els.paymentMode.addEventListener('change', () => {
         syncInitialPayment();
